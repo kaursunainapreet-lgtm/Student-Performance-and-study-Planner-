@@ -1,0 +1,337 @@
+
+<h2 class="sr-only">Student Weakness Predictor and Smart Study Planner — interactive dashboard with performance charts, AI weakness analysis, auto timetable generator, and target score predictor.</h2>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --pk1: #FBEAF0; --pk2: #F4C0D1; --pk3: #ED93B1; --pk4: #D4537E; --pk5: #993556; --pk6: #72243E;
+}
+.app { width: 100%; padding: 1.5rem 0; }
+.header { margin-bottom: 1.5rem; }
+.header h1 { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+.header p { font-size: 13px; color: var(--color-text-secondary); margin-top: 4px; }
+.tabs { display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.tab { font-size: 13px; padding: 7px 14px; border-radius: var(--border-radius-md); border: 0.5px solid #F4C0D1; background: transparent; color: var(--pk5); cursor: pointer; transition: all 0.15s; }
+.tab.active { background: #FBEAF0; color: #72243E; border-color: #ED93B1; font-weight: 500; }
+.tab:hover:not(.active) { background: #FBEAF0; }
+.section { display: none; }
+.section.active { display: block; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 1rem; }
+.card { background: var(--color-background-primary); border: 0.5px solid #F4C0D1; border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; }
+.card-title { font-size: 13px; font-weight: 500; color: #993556; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+.metric { background: #FBEAF0; border-radius: var(--border-radius-md); padding: 14px 12px; border: 0.5px solid #F4C0D1; }
+.metric-label { font-size: 12px; color: #993556; margin-bottom: 4px; }
+.metric-value { font-size: 22px; font-weight: 500; color: #72243E; }
+.metric-sub { font-size: 11px; margin-top: 2px; }
+.subject-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.subject-name { font-size: 13px; color: var(--color-text-primary); width: 100px; flex-shrink: 0; }
+.bar-wrap { flex: 1; background: #FBEAF0; border-radius: 4px; height: 8px; overflow: hidden; }
+.bar { height: 100%; border-radius: 4px; transition: width 0.8s cubic-bezier(.4,0,.2,1); }
+.score-label { font-size: 12px; color: var(--color-text-secondary); width: 36px; text-align: right; flex-shrink: 0; }
+.weakness-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 4px 10px; border-radius: var(--border-radius-md); margin: 3px; }
+.badge-danger { background: #F4C0D1; color: #72243E; }
+.badge-warning { background: #FBEAF0; color: #993556; }
+.badge-success { background: #EAF3DE; color: #3B6D11; }
+.ai-box { background: #FBEAF0; border-radius: var(--border-radius-md); padding: 14px; font-size: 13px; color: var(--color-text-primary); line-height: 1.7; margin-top: 10px; border: 0.5px solid #F4C0D1; }
+.ai-box strong { font-weight: 500; color: #72243E; }
+.form-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 12px; }
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.form-group label { font-size: 12px; color: #993556; }
+.form-group input, .form-group select { font-size: 13px; padding: 7px 10px; border: 0.5px solid #F4C0D1; border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); }
+.btn-primary { font-size: 13px; padding: 8px 16px; border-radius: var(--border-radius-md); border: 0.5px solid #ED93B1; background: #FBEAF0; color: #72243E; cursor: pointer; font-weight: 500; }
+.btn-primary:hover { background: #F4C0D1; }
+.timetable { width: 100%; border-collapse: collapse; font-size: 12px; }
+.timetable th { background: #FBEAF0; padding: 8px 10px; text-align: left; font-weight: 500; font-size: 12px; color: #993556; border: 0.5px solid #F4C0D1; }
+.timetable td { padding: 7px 10px; border: 0.5px solid #F4C0D1; vertical-align: top; }
+.slot { display: inline-block; font-size: 11px; padding: 3px 7px; border-radius: 4px; margin: 2px 0; line-height: 1.4; }
+.prediction-card { background: var(--color-background-primary); border: 0.5px solid #F4C0D1; border-radius: var(--border-radius-lg); padding: 1.25rem; }
+.score-input-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1rem; }
+.score-inp { display: flex; flex-direction: column; gap: 4px; }
+.score-inp label { font-size: 11px; color: #993556; }
+.score-inp input { font-size: 13px; padding: 6px 8px; border: 0.5px solid #F4C0D1; border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); width: 100%; }
+.predict-result { margin-top: 12px; }
+.predict-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 0.5px solid #F4C0D1; font-size: 13px; }
+.predict-row:last-child { border-bottom: none; }
+.trend-up { color: #3B6D11; font-weight: 500; }
+.trend-down { color: #A32D2D; font-weight: 500; }
+.trend-flat { color: #993556; font-weight: 500; }
+</style>
+
+<div class="app">
+  <div class="header">
+    <h1>Student performance & study planner</h1>
+    <p>Track weaknesses, visualize progress, auto-generate timetables, and predict target scores</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('overview')">Performance overview</button>
+    <button class="tab" onclick="showTab('weakness')">Weakness predictor</button>
+    <button class="tab" onclick="showTab('timetable')">Auto timetable</button>
+    <button class="tab" onclick="showTab('target')">Target score</button>
+  </div>
+
+  <div class="section active" id="tab-overview">
+    <div class="metric-grid">
+      <div class="metric"><div class="metric-label">Overall average</div><div class="metric-value" id="m-avg">72%</div><div class="metric-sub" style="color:#3B6D11">+4% this month</div></div>
+      <div class="metric"><div class="metric-label">Strongest subject</div><div class="metric-value" style="font-size:16px;" id="m-strong">Science</div><div class="metric-sub" style="color:#3B6D11" id="m-strong-val">89%</div></div>
+      <div class="metric"><div class="metric-label">Needs focus</div><div class="metric-value" style="font-size:16px;" id="m-weak">Maths</div><div class="metric-sub" style="color:#A32D2D" id="m-weak-val">48%</div></div>
+      <div class="metric"><div class="metric-label">Study streak</div><div class="metric-value" id="m-streak">7</div><div class="metric-sub" style="color:#993556">days</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Subject scores</div>
+        <div id="subject-bars"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Monthly trend</div>
+        <div style="position:relative;height:200px;"><canvas id="trendChart" role="img" aria-label="Line chart showing monthly performance trends across subjects">Monthly performance trend</canvas></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px;">
+      <div class="card-title">Update scores</div>
+      <div class="score-input-row" id="score-inputs"></div>
+      <button class="btn-primary" onclick="updateScores()">Update & recalculate</button>
+    </div>
+  </div>
+
+  <div class="section" id="tab-weakness">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Weakness analysis</div>
+        <div id="weakness-tags" style="margin-bottom:12px;"></div>
+        <div style="position:relative;height:220px;"><canvas id="radarChart" role="img" aria-label="Radar chart comparing student scores across all subjects">Radar chart of subject scores</canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">AI recommendations</div>
+        <div class="ai-box" id="ai-recs">Analyzing your performance patterns...</div>
+        <div style="margin-top:12px;"><button class="btn-primary" onclick="askAI()">Ask AI for detailed advice ↗</button></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px;">
+      <div class="card-title">Score distribution</div>
+      <div style="position:relative;height:220px;"><canvas id="barChart" role="img" aria-label="Bar chart comparing current and target scores for each subject">Subject score comparison</canvas></div>
+    </div>
+  </div>
+
+  <div class="section" id="tab-timetable">
+    <div class="card" style="margin-bottom:12px;">
+      <div class="card-title">Generate timetable</div>
+      <div class="form-row">
+        <div class="form-group"><label>Study hours per day</label><input type="number" id="study-hours" value="4" min="1" max="10" style="width:80px;"></div>
+        <div class="form-group"><label>Focus mode</label><select id="focus-mode"><option value="balanced">Balanced</option><option value="weakness">Weakness-first</option><option value="strength">Strength-based</option></select></div>
+        <div class="form-group"><label>Start time</label><select id="start-time"><option value="6">6:00 AM</option><option value="7">7:00 AM</option><option value="8" selected>8:00 AM</option><option value="9">9:00 AM</option></select></div>
+        <button class="btn-primary" style="margin-top:20px;" onclick="generateTimetable()">Generate timetable</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Weekly study schedule</div>
+      <div style="overflow-x:auto;"><table class="timetable" id="timetable-table"></table></div>
+    </div>
+  </div>
+
+  <div class="section" id="tab-target">
+    <div class="grid-2">
+      <div class="prediction-card">
+        <div class="card-title">Set your targets</div>
+        <div class="score-input-row" id="target-inputs"></div>
+        <button class="btn-primary" onclick="predictTargets()">Predict achievability</button>
+        <div class="predict-result" id="predict-result"></div>
+      </div>
+      <div class="prediction-card">
+        <div class="card-title">Projected improvement</div>
+        <div style="position:relative;height:260px;"><canvas id="gaugeChart" role="img" aria-label="Doughnut chart showing overall target achievement projection">Target achievement projection</canvas></div>
+        <div style="text-align:center;margin-top:8px;font-size:13px;color:#993556;" id="gauge-label">Set targets to see projection</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px;">
+      <div class="card-title">Weeks needed to reach target (estimated)</div>
+      <div style="position:relative;height:200px;"><canvas id="weeksChart" role="img" aria-label="Horizontal bar chart showing estimated weeks to reach target">Weeks to target</canvas></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const subjects = ['Maths','English','Science','History','Computer'];
+const pinkPalette = ['#D4537E','#ED93B1','#993556','#F4C0D1','#72243E'];
+const pinkLight  = ['#FBEAF0','#FBEAF0','#F4C0D1','#FBEAF0','#F4C0D1'];
+
+let scores  = [48,74,89,67,72];
+let targets = [75,85,95,80,88];
+let trendChart, radarChart, barChart, gaugeChart, weeksChart;
+
+function showTab(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  event.target.classList.add('active');
+  if(id==='weakness') setTimeout(drawWeaknessCharts,50);
+  if(id==='target')   setTimeout(drawTargetCharts,50);
+}
+
+function renderSubjectBars(){
+  document.getElementById('subject-bars').innerHTML = subjects.map((s,i)=>{
+    const p=scores[i];
+    const clr=p>=75?'#D4537E':p>=60?'#ED93B1':'#993556';
+    return `<div class="subject-row"><span class="subject-name">${s}</span><div class="bar-wrap"><div class="bar" style="width:${p}%;background:${clr}"></div></div><span class="score-label">${p}%</span></div>`;
+  }).join('');
+}
+
+function renderScoreInputs(){
+  document.getElementById('score-inputs').innerHTML = subjects.map((s,i)=>`<div class="score-inp"><label>${s} (%)</label><input type="number" id="inp-${i}" value="${scores[i]}" min="0" max="100"></div>`).join('');
+}
+
+function renderTargetInputs(){
+  document.getElementById('target-inputs').innerHTML = subjects.map((s,i)=>`<div class="score-inp"><label>${s} target</label><input type="number" id="tgt-${i}" value="${targets[i]}" min="0" max="100"></div>`).join('');
+}
+
+function updateScores(){
+  subjects.forEach((_,i)=>{ scores[i]=Math.min(100,Math.max(0,parseInt(document.getElementById('inp-'+i).value)||scores[i])); });
+  refreshAll();
+}
+
+function refreshAll(){
+  renderSubjectBars(); updateMetrics(); drawTrendChart(); updateWeaknessRecs();
+}
+
+function updateMetrics(){
+  const avg=Math.round(scores.reduce((a,b)=>a+b,0)/scores.length);
+  const maxI=scores.indexOf(Math.max(...scores));
+  const minI=scores.indexOf(Math.min(...scores));
+  document.getElementById('m-avg').textContent=avg+'%';
+  document.getElementById('m-strong').textContent=subjects[maxI];
+  document.getElementById('m-strong-val').textContent=scores[maxI]+'%';
+  document.getElementById('m-weak').textContent=subjects[minI];
+  document.getElementById('m-weak-val').textContent=scores[minI]+'%';
+}
+
+function drawTrendChart(){
+  if(trendChart) trendChart.destroy();
+  const months=['Jan','Feb','Mar','Apr','May','Jun'];
+  const ds=subjects.map((s,i)=>({
+    label:s, data:months.map((_,m)=>Math.min(100,Math.max(20,scores[i]-15+m*3+Math.round(Math.random()*4)))),
+    borderColor:pinkPalette[i], backgroundColor:'transparent', borderWidth:2,
+    pointRadius:3, pointBackgroundColor:pinkPalette[i], borderDash:i%2===1?[4,3]:[]
+  }));
+  trendChart=new Chart(document.getElementById('trendChart'),{
+    type:'line', data:{labels:months,datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%',font:{size:10}},grid:{color:'rgba(212,83,126,0.1)'}},
+              x:{ticks:{font:{size:10}},grid:{color:'rgba(212,83,126,0.1)'}}}}
+  });
+}
+
+function drawWeaknessCharts(){
+  updateWeaknessRecs();
+  if(radarChart) radarChart.destroy();
+  radarChart=new Chart(document.getElementById('radarChart'),{
+    type:'radar', data:{labels:subjects, datasets:[
+      {label:'Current',data:scores,borderColor:'#D4537E',backgroundColor:'rgba(212,83,126,0.15)',pointBackgroundColor:'#D4537E',borderWidth:2,pointRadius:3},
+      {label:'Target',data:targets,borderColor:'#993556',backgroundColor:'rgba(153,53,86,0.1)',pointBackgroundColor:'#993556',borderWidth:2,borderDash:[4,3],pointRadius:3}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{r:{min:0,max:100,ticks:{display:false},grid:{color:'rgba(212,83,126,0.2)'},pointLabels:{font:{size:11}}}}}
+  });
+
+  if(barChart) barChart.destroy();
+  barChart=new Chart(document.getElementById('barChart'),{
+    type:'bar', data:{labels:subjects, datasets:[
+      {label:'Current',data:scores,backgroundColor:pinkPalette.map(c=>c+'CC'),borderWidth:0,borderRadius:4},
+      {label:'Target',data:targets,backgroundColor:'rgba(212,83,126,0.15)',borderWidth:1,borderColor:'#ED93B1',borderRadius:4}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%',font:{size:10}},grid:{color:'rgba(212,83,126,0.1)'}},
+              x:{ticks:{font:{size:10}},grid:{display:false}}}}
+  });
+
+  const tags=document.getElementById('weakness-tags');
+  tags.innerHTML=subjects.map((s,i)=>{
+    const gap=targets[i]-scores[i];
+    const cls=gap>20?'badge-danger':gap>5?'badge-warning':'badge-success';
+    const lbl=gap>20?'Critical':gap>5?'Needs work':'On track';
+    return `<span class="weakness-tag ${cls}">${s}: ${lbl} (${scores[i]}%)</span>`;
+  }).join('');
+}
+
+function updateWeaknessRecs(){
+  const wk=[...scores.map((s,i)=>({s,i}))].sort((a,b)=>a.s-b.s);
+  const w1=subjects[wk[0].i], w2=subjects[wk[1].i], s1=scores[wk[0].i], s2=scores[wk[1].i];
+  document.getElementById('ai-recs').innerHTML=`<strong>Priority 1 — ${w1} (${s1}%)</strong><br>Your ${w1} score needs the most work. Focus on foundation concepts with 30-min daily sessions and attempt past papers twice a week.<br><br><strong>Priority 2 — ${w2} (${s2}%)</strong><br>${w2} needs consistent revision. Dedicate extra sessions on weekends and try group study.<br><br><strong>Positive signal:</strong> ${subjects[scores.indexOf(Math.max(...scores))]} is your strength at ${Math.max(...scores)}%. Use it to build confidence before tackling weaker areas.`;
+}
+
+function askAI(){
+  sendPrompt(`I'm studying ${subjects.join(', ')}. My scores are: ${subjects.map((s,i)=>s+': '+scores[i]+'%').join(', ')}. My targets: ${subjects.map((s,i)=>s+': '+targets[i]+'%').join(', ')}. Give me a detailed, personalized study plan with specific tips to improve my weakest subjects.`);
+}
+
+function generateTimetable(){
+  const hrs=parseInt(document.getElementById('study-hours').value)||4;
+  const mode=document.getElementById('focus-mode').value;
+  const start=parseInt(document.getElementById('start-time').value)||8;
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const slots=hrs*2;
+  let subjectOrder=[...subjects];
+  if(mode==='weakness') subjectOrder=[...subjects].sort((a,b)=>scores[subjects.indexOf(a)]-scores[subjects.indexOf(b)]);
+  else if(mode==='strength') subjectOrder=[...subjects].sort((a,b)=>scores[subjects.indexOf(b)]-scores[subjects.indexOf(a)]);
+
+  const table=document.getElementById('timetable-table');
+  let html='<thead><tr><th>Time</th>'+days.map(d=>`<th>${d}</th>`).join('')+'</tr></thead><tbody>';
+  for(let sl=0;sl<slots;sl++){
+    const h=start+Math.floor(sl/2), m=sl%2===0?'00':'30';
+    const ts=`${h>12?h-12:h}:${m} ${h>=12?'PM':'AM'}`;
+    html+=`<tr><td style="font-size:11px;color:#993556;white-space:nowrap">${ts}</td>`;
+    days.forEach((day,di)=>{
+      const isWeekend=di>=5, isBreak=sl>0&&sl%4===2;
+      const sub=subjectOrder[(sl+di*2)%subjectOrder.length];
+      const sIdx=subjects.indexOf(sub);
+      if(isBreak){ html+=`<td><span class="slot" style="background:#FBEAF0;color:#993556">Break</span></td>`; }
+      else if(isWeekend&&sl>=slots-2){ html+=`<td><span class="slot" style="background:#F4C0D1;color:#72243E">Review</span></td>`; }
+      else{ html+=`<td><span class="slot" style="background:${pinkLight[sIdx]};color:${pinkPalette[sIdx]}">${sub}</span></td>`; }
+    });
+    html+='</tr>';
+  }
+  html+='</tbody>';
+  table.innerHTML=html;
+}
+
+function predictTargets(){
+  subjects.forEach((_,i)=>{ targets[i]=Math.min(100,Math.max(0,parseInt(document.getElementById('tgt-'+i).value)||targets[i])); });
+  const res=document.getElementById('predict-result');
+  res.innerHTML='<div style="margin-top:12px;">'+subjects.map((s,i)=>{
+    const gap=targets[i]-scores[i], weeks=Math.max(0,Math.ceil(gap/3));
+    const cls=gap<=0?'trend-up':gap<=15?'trend-flat':'trend-down';
+    const msg=gap<=0?'Already achieved!':gap<=10?`~${weeks} weeks`:`~${weeks} weeks needed`;
+    return `<div class="predict-row"><span>${s}</span><span>${scores[i]}% → ${targets[i]}%</span><span class="${cls}">${msg}</span></div>`;
+  }).join('')+'</div>';
+  drawTargetCharts();
+}
+
+function drawTargetCharts(){
+  const achieved=scores.filter((s,i)=>s>=targets[i]).length;
+  const pct=Math.round((achieved/subjects.length)*100);
+  const avgGap=Math.round(targets.reduce((a,b)=>a+b,0)/targets.length-scores.reduce((a,b)=>a+b,0)/scores.length);
+  if(gaugeChart) gaugeChart.destroy();
+  gaugeChart=new Chart(document.getElementById('gaugeChart'),{
+    type:'doughnut', data:{labels:['On track','Needs work'],datasets:[{data:[pct,100-pct],backgroundColor:['#D4537E','#FBEAF0'],borderWidth:0,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'72%',plugins:{legend:{display:false}}}
+  });
+  document.getElementById('gauge-label').textContent=`${pct}% subjects on track • avg gap: ${avgGap}%`;
+
+  if(weeksChart) weeksChart.destroy();
+  const wrapH=Math.max(subjects.length*40+80,160);
+  document.querySelector('#weeksChart').parentElement.style.height=wrapH+'px';
+  weeksChart=new Chart(document.getElementById('weeksChart'),{
+    type:'bar', data:{labels:subjects,datasets:[{label:'Weeks needed',data:subjects.map((_,i)=>Math.max(0,Math.ceil((targets[i]-scores[i])/3))),
+      backgroundColor:pinkPalette.map(c=>c+'CC'),borderWidth:0,borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{ticks:{font:{size:10},stepSize:1},grid:{color:'rgba(212,83,126,0.1)'},title:{display:true,text:'Weeks',font:{size:11}}},
+              y:{ticks:{font:{size:11}},grid:{display:false}}}}
+  });
+}
+
+renderSubjectBars();
+renderScoreInputs();
+renderTargetInputs();
+updateMetrics();
+setTimeout(()=>{ drawTrendChart(); generateTimetable(); },200);
+</script>

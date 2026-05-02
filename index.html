@@ -1,0 +1,21 @@
+function sendToBackend() {
+    const inputs = document.querySelectorAll("input[type=number]");
+    let scores = [];
+
+    inputs.forEach(inp => {
+        scores.push(parseInt(inp.value) || 0);
+    });
+
+    fetch("/analyze", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ scores: scores })
+    })
+    .then(res => res.json())
+    .then(data => {
+        console.log("Backend result:", data);
+        alert("Analysis done! Check console.");
+    });
+}
